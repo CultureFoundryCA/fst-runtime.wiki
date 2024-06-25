@@ -1,5 +1,3 @@
-# Project Architecture
-
 Note: this project does not use the sections on Docker.
 
 [Poetry Setup](#poetry-setup)<br />
@@ -114,7 +112,7 @@ Poetry expects the following directory structure for a project named `simple-api
 
 Notice the `poetry.lock` and `pyproject.toml` files. These should both be committed to the repo as they govern the reproducibility of the runtime environment.
 
-[Back](#project-architecture)
+[Back To Top](#)
 
 ## Using Poetry
 
@@ -186,7 +184,7 @@ username: your-username
 password: your-password
 ```
 
-[Back](#project-architecture)
+[Back To Top](#)
 
 ## Poetry and Python in Docker
 
@@ -235,7 +233,7 @@ RUN pip install ${PIP_FLAGS} gunicorn *.whl
 CMD ["gunicorn", "--bind", "0.0.0.0:8080", "simple_api.main:app"]
 ```
 
-[Back](#project-architecture)
+[Back To Top](#)
 
 ## Automated Testing
 
@@ -332,4 +330,4 @@ jobs:
         poetry run pylint --max-line-length=150 --disable=fixme $(git ls-files '*.py')
 ```
 
-[Back](#project-architecture)
+[Back To Top](#)
