@@ -29,7 +29,7 @@ poetry install # Install the project within the virtual environment.
 For an existing non-poetry project, you can initialize `poetry` and add dependencies from `requirements.txt`. Please ensure that your project follows the [directory structure](#poetrys-directory-structure) that `poetry` expects.
 
 ```bash
-rm -rf ./venv # Run this command to delete any previous virtual environment you have for this project.
+rm -r ./venv # Run this command to delete any previous virtual environment you have for this project.
 python3 -m venv venv # Create a virtual environment for the project.
 source ./venv/bin/activate # Source into the virtual environment.
 pip install --upgrade pip setuptools # Upgrade pip and setuptools in the virtual environment.
