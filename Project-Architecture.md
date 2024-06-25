@@ -2,9 +2,9 @@
 
 Note: this project does not use the sections on Docker.
 
-[Poetry Setup](#poetry-setup)
-[Using Poetry](#using-poetry)
-[Poetry and Python in Docker](#poetry-and-python-in-docker)
+[Poetry Setup](#poetry-setup)<br />
+[Using Poetry](#using-poetry)<br />
+[Poetry and Python in Docker](#poetry-and-python-in-docker)<br />
 [Automated Testing](#automated-testing)
 
 This project uses a variety of technologies to ensure smooth development and deployment processes. The core technology stack includes:
