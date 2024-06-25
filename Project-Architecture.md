@@ -44,7 +44,7 @@ poetry install # Install the project within the virtual environment.
 # in a separate file, if they exist. Then, you'll want to run the below command to install all your project's release
 # dependencies into poetry's management. If you do have dev dependencies, then you'll want to install them using the
 # command `poetry add --group=dev dev_dependencies`. This way, dev dependencies will be ignored by `poetry` during build
-# and release time, such as with `poetry build --without dev`.
+# and release time, such as with `poetry build`.
 cat requirements.txt | xargs poetry add # Install all the dependencies listed in `requirements.txt` into `poetry`.
 poetry install # Install the project within the virtual environment.
 ```
