@@ -18,7 +18,7 @@ The workflow involves creating a virtual environment, managing dependencies with
 
 ## Poetry Setup
 
-This section summarizes how to set up `poetry` in projects generally and is not specific to this repo or project. `poetry` simplifies the process of setting up new projects, managing dependencies, and packaging your application.
+This section summarizes how to set up `poetry` in projects generally and is not specific to this repo or project. Poetry simplifies the process of setting up new projects, managing dependencies, and packaging your application.
 
 ### Existing Poetry Project
 
