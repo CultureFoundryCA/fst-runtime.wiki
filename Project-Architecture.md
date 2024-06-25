@@ -1,0 +1,270 @@
+This project uses a variety of technologies to ensure smooth development and deployment processes. The core technology stack includes:
+
+- **Pytest**: A testing framework that allows you to write simple as well as scalable test cases for your code.
+- **Pylint**: A static code analysis tool that checks for errors in Python code, enforces good coding standards and practices.
+- **GitHub Actions**: A CI/CD platform that allows you to automate tasks within your software development lifecycle.
+- **GitHub Workflows**: Configuration files for GitHub Actions that define automated processes.
+- **Poetry**: A dependency management tool for Python that helps you maintain a consistent and reproducible environment.
+
+The workflow involves creating a virtual environment, managing dependencies with Poetry, and running automated tests when pull requests to `main` are opened.
+
+## Poetry Setup
+
+This section summarizes how to set up `poetry` in projects generally and is not specific to this repo or project. `poetry` simplifies the process of setting up new projects, managing dependencies, and packaging your application.
+
+### Existing Poetry Project
+
+For an existing `poetry` project, you just need to create the virtual environment, install `poetry`, then install the project.
+
+```bash
+python3 -m venv venv # Create a virtual environment for the project.
+source ./venv/bin/activate # Source into the virtual environment.
+pip install --upgrade pip setuptools # Upgrade pip and setuptools in the virtual environment.
+pip install poetry # Install poetry into the virtual environment.
+poetry install # Install the project within the virtual environment.
+```
+
+### Existing Non-Poetry Project
+
+For an existing non-poetry project, you can initialize `poetry` and add dependencies from `requirements.txt`. Please ensure that your project follows the [directory structure](#poetrys-directory-structure) that `poetry` expects.
+
+```bash
+rm -rf ./venv # Run this command to delete any previous virtual environment you have for this project.
+python3 -m venv venv # Create a virtual environment for the project.
+source ./venv/bin/activate # Source into the virtual environment.
+pip install --upgrade pip setuptools # Upgrade pip and setuptools in the virtual environment.
+pip install poetry # Install poetry into the virtual environment.
+poetry init # Follow the steps that poetry provides to initialize the project under poetry.
+poetry install # Install the project within the virtual environment.
+
+# Now, before running this command, you'll want to remove your dev dependencies from `requirements.txt` and put them
+# in a separate file, if they exist. Then, you'll want to run the below command to install all your project's release
+# dependencies into poetry's management. If you do have dev dependencies, then you'll want to install them using the
+# command `poetry add --group=dev dev_dependencies`. This way, dev dependencies will be ignored by `poetry` during build
+# and release time, such as with `poetry build --without dev`.
+cat requirements.txt | xargs poetry add # Install all the dependencies listed in `requirements.txt` into `poetry`.
+poetry install # Install the project within the virtual environment.
+```
+
+### Brand New Project
+
+If this is a brand new project, then you can initialize your folder structure with `poetry` if you have it installed globally. You'll notice that once you've completed these steps, your directory structure [will look like this](#poetrys-directory-structure).
+
+```bash
+python3 -m poetry new simple-api # Create the project directory with `poetry`.
+cd simple-api # Change into the project directory.
+git init # Initialize the Git repository.
+git checkout -b main # Create the main branch and switch to it.
+git remote add origin https://github.com/username/repo.git # Add your remote repository.
+curl -L -o .gitignore https://raw.githubusercontent.com/github/gitignore/main/Python.gitignore # Get the Python `.gitignore` file from GitHub.
+echo "venv" >> .gitignore # Add the `venv` directory we'll make soon to .gitignore.
+git add . # Add all files.
+git commit -m "Initial commit" # Commit the files.
+git push --set-upstream origin main # Push the main branch to the remote and set it as the upstream branch.
+python3 -m venv venv # Create a virtual environment for the project.
+source ./venv/bin/activate # Source into the virtual environment.
+pip install --upgrade pip setuptools # Upgrade pip and setuptools in the virtual environment.
+pip install poetry # Install poetry into the virtual environment.
+poetry install # Install the project within the virtual environment.
+```
+
+### Installing Dev Dependencies
+
+Two dev dependencies that you'll likely want to install into your project are `pytest` and `pylint`. `pytest` is a testing framework that allows you to write simple as well as scalable test cases for your code. `pylint` is a static code analysis tool that checks for errors in Python code, enforces PEP coding standards, and looks for code smells.
+
+```bash
+poetry add --group=dev pytest pylint
+```
+
+### Poetry's Directory Structure
+
+Poetry expects the following directory structure for a project named `simple-api`. Note how the name that we gave to `poetry` was `simple-api`, but the directory it made in the `simple-api` folder is named `simple_api`. This is because `python` doesn't work with hyphenated package names. So it's important to note that if we choose a kebab-case project name, the actual package itself uses snake case instead.
+
+```
+/path/to/simple-api
+├── simple_api
+│  ├── __init__.py
+│  ├── main.py
+│  └── utils.py
+├── tests
+│  ├── __init__.py
+│  ├── test_main.py
+│  └── test_utils.py
+├── venv
+│  ├── bin
+│  ├── include
+│  ├── lib
+│  ├── lib64 -> lib
+│  └── pyvenv.cfg
+├── LICENSE
+├── poetry.lock
+├── pyproject.toml
+└── README.md
+```
+
+Notice the `poetry.lock` and `pyproject.toml` files. These should both be committed to the repo as they govern the reproducibility of the runtime environment.
+
+## Using Poetry
+
+### Running Programs with Poetry
+
+To run your application or scripts with poetry, you can use the `poetry run` command. For example, if you want to run a script named `main.py`:
+
+```bash
+poetry run python simple_api/main.py
+```
+
+### Running Tests and Linters
+
+To run tests with `pytest` and lint your code with `pylint`, you can also use the `poetry run` command:
+
+```bash
+poetry run pytest # Run all tests with pytest.
+poetry run pylint --max-line-length=150 --disable=fixme $(git ls-files '*.py') # Lint the simple_api package with pylint.
+```
+
+### Managing Dependencies
+
+To add a dependency to your project, use:
+
+```bash
+poetry add package_name
+```
+
+To add a development dependency, use:
+
+```bash
+poetry add --group=dev package_name
+```
+
+To remove a dependency, use:
+
+```bash
+poetry remove package_name
+```
+
+### Build and Release
+
+To build your project for release, use the following command:
+
+```bash
+poetry build
+```
+
+This will create distribution packages in the `dist` directory. To publish your project to PyPI, use:
+
+```bash
+poetry publish
+```
+
+Make sure you have configured your PyPI credentials with poetry before publishing.
+
+#### Configuring PyPI Credentials
+
+To configure your PyPI credentials, create or update the `~/.pypirc` file with your PyPI repository and credentials. Remember to `echo .pypirc >> .gitignore`.
+
+```
+[distutils]
+index-servers =
+  pypi
+
+[pypi]
+repository: https://upload.pypi.org/legacy/
+username: your-username
+password: your-password
+```
+
+## Automated Testing
+
+Automated testing in this project is set up using GitHub Actions and Workflows to ensure code quality and reliability through continuous integration.
+
+### Poetry Setup Action
+
+This action sets up the Python environment and installs dependencies using poetry, allowing Workflows to run tests and other tasks.
+
+```yaml
+name: Setup Python Environment
+description: Checkout code, set up Python, and install dependencies.
+
+# This is a "composite" action that can be plugged into different Workflows.
+# This is used twice in the `python-tests.yaml` file for running test jobs.
+runs:
+  using: "composite"
+  steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Cache dependencies
+      id: cache-deps
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-${{ hashFiles('**/poetry.lock') }}
+        restore-keys: |
+          ${{ runner.os }}-pip-
+
+    # If you have a cache miss (to abuse the term), install dependencies.
+    - name: Install dependencies
+      if: steps.cache-deps.outputs.cache-hit != 'true'
+      run: |
+        python -m pip install --upgrade pip setuptools
+        python -m pip install poetry
+        poetry install --with dev
+      shell: bash
+
+inputs:
+  python-version:
+    description: 'The Python version to use'
+    required: true
+```
+
+### Automating Pytest and Pylint
+
+Workflows for automatically running `pytest` and `pylint` on pull requests into the `main` branch. This ensures code quality and that all tests pass before merging.
+
+```yaml
+name: Run Pytest and Pylint
+
+# These tests only run when a pull request is opened from any branch into main.
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+
+  # This job executes the unit tests in the `tests/` folder on the project.
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Setup environment
+      uses: ./github/actions/setup-python-env@main
+      with:
+        python-version: '3.10'
+
+    - name: Run pytest
+      run: |
+        poetry run pytest
+
+  # This job executes pylint on the project code, ensuring standardized code quality that is PEP compliant.
+  pylint:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Setup environment
+      uses: ./github/actions/setup-python-env@main
+      with:
+        python-version: '3.10'
+
+    # Runs pylint with W0511 (fixme) disabled, which is a warning about leaving TODOs and FIXMEs in the code.
+    - name: Run pylint
+      run: |
+        poetry run pylint --max-line-length=150 --disable=fixme $(git ls-files '*.py')
+```
