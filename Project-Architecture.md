@@ -1,3 +1,5 @@
+Note: this project does not use the sections on Docker.
+
 This project uses a variety of technologies to ensure smooth development and deployment processes. The core technology stack includes:
 
 - **Pytest**: A testing framework that allows you to write simple as well as scalable test cases for your code.
@@ -5,8 +7,9 @@ This project uses a variety of technologies to ensure smooth development and dep
 - **GitHub Actions**: A CI/CD platform that allows you to automate tasks within your software development lifecycle.
 - **GitHub Workflows**: Configuration files for GitHub Actions that define automated processes.
 - **Poetry**: A dependency management tool for Python that helps you maintain a consistent and reproducible environment.
+- **Docker**: A platform to develop, ship, and run applications inside containers.
 
-The workflow involves creating a virtual environment, managing dependencies with Poetry, and running automated tests when pull requests to `main` are opened.
+The workflow involves creating a virtual environment, managing dependencies with Poetry, containerizing the application with Docker, and running automated tests when pull requests to `main` are opened.
 
 ## Poetry Setup
 
@@ -172,6 +175,53 @@ index-servers =
 repository: https://upload.pypi.org/legacy/
 username: your-username
 password: your-password
+```
+
+## Poetry and Python in Docker
+
+When running Python applications in Docker, it's not always necessary to use a virtual environment because the container itself provides isolation. However, you might need to install some packages forcefully since the system environment is designed to not have Python packages installed globally.
+
+### Virtualenv or No Virtualenv
+
+There is a debate about whether to install a virtual environment in a Docker container. The summary is that it can make your image larger, and the primary reason for a virtual environment is to separate program requirements from system requirements for security and compatibility. In this case, the system and the program are more tightly coupled since this is running in a stripped-down isolated Linux environment. Thus, even though most documentation advises deploying your code in a virtual environment to isolate it within your server environment, this isn't as necessary when running everything from a pre-built container. Since the container will be running, the server environment won't interfere with our Python installation.
+
+### Sample Dockerfile
+
+**IMPORTANT**: Do not use `git clone` in Docker; first clone things locally, then copy them into the image. This is for security reasons, so your credentials don't get baked into the image accidentally.
+
+```dockerfile
+# Example Dockerfile for a FastAPI application deployed with Gunicorn.
+FROM python:3.10-alpine as base
+EXPOSE 8080 # This line is documentation only and indicates that traffic to the container should be directed through port 8080.
+WORKDIR /app
+
+# Use the APK_FLAGS in case you need to install anything with apk, the Alpine Package Manager.
+ARG APK_FLAGS="--no-cache --no-interactive"
+ARG PIP_FLAGS="--no-cache-dir --no-input --break-system-packages"
+ARG POETRY_FLAGS="--no-cache --no-interaction"
+
+# Start a new multi-stage build.
+FROM base as builder
+
+# Just an example `apk` call to install `gcc` in the hypothetical case we needed this.
+# apk add ${APK_FLAGS} gcc
+
+# Copy your program files into the image.
+COPY ./simple_api ./app
+
+RUN pip install ${PIP_FLAGS} --upgrade pip setuptools \
+    && pip install ${PIP_FLAGS} poetry \
+    && POETRY_VIRTUALENVS_CREATE=false poetry build ${POETRY_FLAGS}
+
+FROM base as final
+
+# Copy from the builder stage.
+COPY --from=builder /app/dist/*.whl .
+
+RUN pip install ${PIP_FLAGS} gunicorn *.whl
+
+# Command to run the application.
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "simple_api.main:app"]
 ```
 
 ## Automated Testing
