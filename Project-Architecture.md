@@ -1,4 +1,11 @@
+# Project Architecture
+
 Note: this project does not use the sections on Docker.
+
+[Poetry Setup](#poetry-setup)
+[Using Poetry](#using-poetry)
+[Poetry and Python in Docker](#poetry-and-python-in-docker)
+[Automated Testing](#automated-testing)
 
 This project uses a variety of technologies to ensure smooth development and deployment processes. The core technology stack includes:
 
@@ -107,6 +114,8 @@ Poetry expects the following directory structure for a project named `simple-api
 
 Notice the `poetry.lock` and `pyproject.toml` files. These should both be committed to the repo as they govern the reproducibility of the runtime environment.
 
+[Back](#project-architecture)
+
 ## Using Poetry
 
 ### Running Programs with Poetry
@@ -177,6 +186,8 @@ username: your-username
 password: your-password
 ```
 
+[Back](#project-architecture)
+
 ## Poetry and Python in Docker
 
 When running Python applications in Docker, it's not always necessary to use a virtual environment because the container itself provides isolation. However, you might need to install some packages forcefully since the system environment is designed to not have Python packages installed globally.
@@ -223,6 +234,8 @@ RUN pip install ${PIP_FLAGS} gunicorn *.whl
 # Command to run the application.
 CMD ["gunicorn", "--bind", "0.0.0.0:8080", "simple_api.main:app"]
 ```
+
+[Back](#project-architecture)
 
 ## Automated Testing
 
@@ -318,3 +331,5 @@ jobs:
       run: |
         poetry run pylint --max-line-length=150 --disable=fixme $(git ls-files '*.py')
 ```
+
+[Back](#project-architecture)
