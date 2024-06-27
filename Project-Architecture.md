@@ -194,6 +194,56 @@ When running Python applications in Docker, it's not always necessary to use a v
 
 There is a debate about whether to install a virtual environment in a Docker container. The summary is that it can make your image larger, and the primary reason for a virtual environment is to separate program requirements from system requirements for security and compatibility. In this case, the system and the program are more tightly coupled since this is running in a stripped-down isolated Linux environment. Thus, even though most documentation advises deploying your code in a virtual environment to isolate it within your server environment, this isn't as necessary when running everything from a pre-built container. Since the container will be running, the server environment won't interfere with our Python installation.
 
+### Cloning Repos Into Docker
+
+You never want to clone repos as a step in your `Dockerfile`; you want to get all the files you want locally first and then move them into the container with a `COPY` command. The reason for this is two-fold. First is security. To quote a comment from stackoverflow:
+
+> Watch out! Docker images have a versioned file system and they remember command history. A lot of the answers will bake git credentials into your docker image. At best you are letting anyone who has the image get access to the repo until you delete the key from Github/Gitlab/etc., and at worst you are giving anyone who has the image total access to your Github/etc. account! There is almost no secure way to clone a git repo into a Dockerfile.
+
+Secondly, as was hinted in the comment, if you put your private access token in the `Dockerfile` in order to clone private repos, then you are baking your credentials directly into the image. So, the alternative is to get all the files you need first and then copy them into the image. Here is a sample bash script that can be used to download and unpack repos based on their latest release:
+
+```
+#!/bin/bash
+
+# Catch not enough parameters.
+if [[ $# -ne 3 ]]; then
+    echo "Usage: `./get_releases.bash working_directory github_access_token github_owner/github_repo`"
+    echo "- working_directory: where all these files will be downloaded and manipulated; it's best if it's an empty directory dedicated for this purpose"
+    echo "- github_access_token: a long token you can get from github that you use instead of a username and password for API access"
+    echo "- github_owner/github_repo: of the form MyOrg/MyProj"
+else
+    working_directory=$1
+    authorization="Authorization: Bearer $2" # This forms part of the HTTP header.
+    target_repo=$3
+    github_api_version='X-Github-Api-Version: 2022-11-28' # HTTP header.
+
+    target_dirname='/home/user/project/clone_for_docker
+    
+    pushd "$working_directory"
+
+    # Remove previous downloads.
+    rm -rf "$target_dirname"
+
+    # Get the tarball URL for the latest release of the repo.
+    api_tarball_url=$(curl -L \
+        -H "Accept: application/vnd.github+json" \
+        -H "$authorization" \
+        -H "$github_api_version" \
+        https://api.github.com/repos/$target_repo/releases/latest \
+        | jq -r '.tarball_url')
+
+    # Download and unpack that tarball.
+    curl -L \
+        -H "Accept: application/json" \
+        -H "$authorization" \
+        -H "$github_api_version" \
+        $api_tarball_url \
+        | tar xz
+        
+    popd
+fi
+```
+
 ### Sample Dockerfile
 
 **IMPORTANT**: Do not use `git clone` in Docker; first clone things locally, then copy them into the image. This is for security reasons, so your credentials don't get baked into the image accidentally.
