@@ -222,7 +222,7 @@ else
     pushd "$working_directory"
 
     # Remove previous downloads.
-    rm -rf "$target_dirname"
+    rm -r "$target_dirname"
 
     # Get the tarball URL for the latest release of the repo.
     api_tarball_url=$(curl -L \
