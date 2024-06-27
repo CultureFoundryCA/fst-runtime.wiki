@@ -249,7 +249,7 @@ fi
 **IMPORTANT**: Do not use `git clone` in Docker; first clone things locally, then copy them into the image. This is for security reasons, so your credentials don't get baked into the image accidentally.
 
 ```dockerfile
-# Example Dockerfile for a FastAPI application deployed with Gunicorn.
+# Example Dockerfile for a simple api application deployed with gunicorn.
 FROM python:3.10-alpine as base
 EXPOSE 8080 # This line is documentation only and indicates that traffic to the container should be directed through port 8080.
 WORKDIR /app
