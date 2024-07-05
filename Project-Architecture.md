@@ -20,30 +20,30 @@ The workflow involves creating a virtual environment, managing dependencies with
 
 This section summarizes how to set up `poetry` in projects generally and is not specific to this repo or project. Poetry simplifies the process of setting up new projects, managing dependencies, and packaging your application.
 
-### Existing Poetry Project
+To install poetry for the first time, [please read the installation instructions here](https://python-poetry.org/docs/), and make sure to read the big red warning, which I somehow missed the first time. After initial installation, run the command `poetry config virtualenvs.in-project true` if you want your virtual environments to be created within the project folder.
+
+After installation, you might want to symlink the installation somewhere already in your path. Something like `ln -s "$HOME/poetry_env/bin/poetry" "$HOME/.local/bin/poetry"`.
+
+[This is a great introductory video on poetry.](https://www.youtube.com/watch?v=0f3moPe_bhk)
+
+### Usage for an Existing Poetry Project
 
 For an existing `poetry` project, you just need to create the virtual environment, install `poetry`, then install the project.
 
 ```bash
-python3 -m venv venv # Create a virtual environment for the project.
-source ./venv/bin/activate # Source into the virtual environment.
-pip install --upgrade pip setuptools # Upgrade pip and setuptools in the virtual environment.
-pip install poetry # Install poetry into the virtual environment.
-poetry install # Install the project within the virtual environment.
+poetry install # Install the project into a virtual environment.
+
+# This drops you into a shell within the virtual environment.
+# Alternatively, you can use `poetry run some_command` to execute a command within the virtual environment.
+poetry shell
 ```
 
-### Existing Non-Poetry Project
+### Usage for an Existing Non-Poetry Project
 
 For an existing non-poetry project, you can initialize `poetry` and add dependencies from `requirements.txt`. Please ensure that your project follows the [directory structure](#poetrys-directory-structure) that `poetry` expects.
 
 ```bash
-rm -r ./venv # Run this command to delete any previous virtual environment you have for this project.
-python3 -m venv venv # Create a virtual environment for the project.
-source ./venv/bin/activate # Source into the virtual environment.
-pip install --upgrade pip setuptools # Upgrade pip and setuptools in the virtual environment.
-pip install poetry # Install poetry into the virtual environment.
 poetry init # Follow the steps that poetry provides to initialize the project under poetry.
-poetry install # Install the project within the virtual environment.
 
 # Now, before running this command, you'll want to remove your dev dependencies from `requirements.txt` and put them
 # in a separate file, if they exist. Then, you'll want to run the below command to install all your project's release
@@ -51,7 +51,12 @@ poetry install # Install the project within the virtual environment.
 # command `poetry add --group=dev dev_dependencies`. This way, dev dependencies will be ignored by `poetry` during build
 # and release time, such as with `poetry build`.
 cat requirements.txt | xargs poetry add # Install all the dependencies listed in `requirements.txt` into `poetry`.
-poetry install # Install the project within the virtual environment.
+
+poetry install # Install the project into a virtual environment.
+
+# This drops you into a shell within the virtual environment.
+# Alternatively, you can use `poetry run some_command` to execute a command within the virtual environment.
+poetry shell
 ```
 
 ### Brand New Project
@@ -59,21 +64,21 @@ poetry install # Install the project within the virtual environment.
 If this is a brand new project, then you can initialize your folder structure with `poetry` if you have it installed globally. You'll notice that once you've completed these steps, your directory structure [will look like this](#poetrys-directory-structure).
 
 ```bash
-python3 -m poetry new simple-api # Create the project directory with `poetry`.
+poetry new simple-api # Create the project directory with `poetry`.
 cd simple-api # Change into the project directory.
 git init # Initialize the Git repository.
 git checkout -b main # Create the main branch and switch to it.
 git remote add origin https://github.com/username/repo.git # Add your remote repository.
 curl -L -o .gitignore https://raw.githubusercontent.com/github/gitignore/main/Python.gitignore # Get the Python `.gitignore` file from GitHub.
-echo "venv" >> .gitignore # Add the `venv` directory we'll make soon to .gitignore.
+echo ".venv" >> .gitignore # Add the `.venv` directory we'll make soon to .gitignore.
 git add . # Add all files.
 git commit -m "Initial commit" # Commit the files.
 git push --set-upstream origin main # Push the main branch to the remote and set it as the upstream branch.
-python3 -m venv venv # Create a virtual environment for the project.
-source ./venv/bin/activate # Source into the virtual environment.
-pip install --upgrade pip setuptools # Upgrade pip and setuptools in the virtual environment.
-pip install poetry # Install poetry into the virtual environment.
 poetry install # Install the project within the virtual environment.
+
+# This drops you into a shell within the virtual environment.
+# Alternatively, you can use `poetry run some_command` to execute a command within the virtual environment.
+poetry shell
 ```
 
 ### Installing Dev Dependencies
