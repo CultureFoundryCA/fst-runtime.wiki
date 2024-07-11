@@ -341,12 +341,12 @@ inputs:
 
 ### Automating Pytest and Pylint
 
-Workflows for automatically running `pytest` and `pylint` on pull requests into the `main` branch. This ensures code quality and that all tests pass before merging.
+Workflows for automatically running `pytest` and `pylint` on pull requests into the `main` branch. This ensures code quality and that all tests pass before merging. Here is the workflow I use:
 
 ```yaml
 name: Run Pytest and Pylint
 
-# These tests only run when a pull request is opened from any branch into main.
+# These tests only run when a pull-request is opened from any branch into main.
 on:
   pull_request:
     branches:
@@ -357,32 +357,42 @@ permissions:
 
 jobs:
 
-  # This job executes the unit tests in the `tests/` folder on the project.
+  # This job executes the unit tests in the `tests/` folder of the project.
   pytest:
     runs-on: ubuntu-latest
     steps:
-    - name: Setup environment
-      uses: ./github/actions/setup-python-env@main
-      with:
-        python-version: '3.10'
+      - name: Checkout code
+        uses: actions/checkout@v2
 
-    - name: Run pytest
-      run: |
-        poetry run pytest
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+
+      - name: Install dependencies
+        run: |
+          poetry install --with dev
+
+      - name: Run pytest
+        run: |
+          poetry run pytest
 
   # This job executes pylint on the project code, ensuring standardized code quality that is PEP compliant.
   pylint:
     runs-on: ubuntu-latest
     steps:
-    - name: Setup environment
-      uses: ./github/actions/setup-python-env@main
-      with:
-        python-version: '3.10'
+      - name: Checkout code
+        uses: actions/checkout@v2
 
-    # Runs pylint with W0511 (fixme) disabled, which is a warning about leaving TODOs and FIXMEs in the code.
-    - name: Run pylint
-      run: |
-        poetry run pylint --max-line-length=150 --disable=fixme $(git ls-files '*.py')
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+
+      - name: Install dependencies
+        run: |
+          poetry install --with dev
+
+      # Runs pylint to check and guarantee shared code quality.
+      - name: Run pylint
+        run: |
+          poetry run pylint $(git ls-files '*.py')
 ```
 
 [Back To Top](#)
