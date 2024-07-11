@@ -294,51 +294,6 @@ CMD ["gunicorn", "--bind", "0.0.0.0:8080", "simple_api.main:app"]
 
 Automated testing in this project is set up using GitHub Actions and Workflows to ensure code quality and reliability through continuous integration.
 
-### Poetry Setup Action
-
-This action sets up the Python environment and installs dependencies using poetry, allowing Workflows to run tests and other tasks.
-
-```yaml
-name: Setup Python Environment
-description: Checkout code, set up Python, and install dependencies.
-
-# This is a "composite" action that can be plugged into different Workflows.
-# This is used twice in the `python-tests.yaml` file for running test jobs.
-runs:
-  using: "composite"
-  steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: ${{ inputs.python-version }}
-
-    - name: Cache dependencies
-      id: cache-deps
-      uses: actions/cache@v4
-      with:
-        path: ~/.cache/pip
-        key: ${{ runner.os }}-pip-${{ hashFiles('**/poetry.lock') }}
-        restore-keys: |
-          ${{ runner.os }}-pip-
-
-    # If you have a cache miss (to abuse the term), install dependencies.
-    - name: Install dependencies
-      if: steps.cache-deps.outputs.cache-hit != 'true'
-      run: |
-        python -m pip install --upgrade pip setuptools
-        python -m pip install poetry
-        poetry install --with dev
-      shell: bash
-
-inputs:
-  python-version:
-    description: 'The Python version to use'
-    required: true
-```
-
 ### Automating Pytest and Pylint
 
 Workflows for automatically running `pytest` and `pylint` on pull requests into the `main` branch. This ensures code quality and that all tests pass before merging. Here is the workflow I use:
