@@ -1,1 +1,1 @@
-[[Project Architecture]]
+The API documentation lives here: https://culturefoundryca.github.io/fst-runtime/
