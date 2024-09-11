@@ -150,7 +150,7 @@ disable=
     trailing-whitespace,
 ```
 
-Then, you can simply run `pylint`.
+Then, you can simply run `pylint $(git ls-files '*.py')`.
 
 ### Managing Dependencies
 
