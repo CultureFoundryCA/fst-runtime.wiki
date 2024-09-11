@@ -124,20 +124,33 @@ Notice the `poetry.lock` and `pyproject.toml` files. These should both be commit
 
 ### Running Programs with Poetry
 
-To run your application or scripts with poetry, you can use the `poetry run` command. For example, if you want to run a script named `main.py`:
+To run your applications or scripts, first get into the virtual environment that poetry made using the `poetry shell` command. Then you can just run things as normal.
 
 ```bash
-poetry run python simple_api/main.py
+poetry shell
+python simple_api/main.py
 ```
 
 ### Running Tests and Linters
 
-To run tests with `pytest` and lint your code with `pylint`, you can also use the `poetry run` command:
+Remember that in order to run tests, you need to use the `poetry install --with=dev` command.
 
-```bash
-poetry run pytest # Run all tests with pytest.
-poetry run pylint --max-line-length=150 --disable=fixme $(git ls-files '*.py') # Lint the simple_api package with pylint.
+`pytest` is the testing framework discussed here. To run the tests, simply type in `pytest`. Similarily, `pyright` is used to check the correctness of the code, and is likewise ran by simply typing in `pyright`.
+
+To run `pylint` to lint the code, first create a `.pylintrc` file. Here is a sample file:
+
 ```
+[FORMAT]
+# Set maximum line length
+max-line-length=150
+
+[MESSAGES CONTROL]
+# Disable specific Pylint warnings and errors; these are comma-separated.
+disable=
+    trailing-whitespace,
+```
+
+Then, you can simply run `pylint`.
 
 ### Managing Dependencies
 
@@ -161,34 +174,47 @@ poetry remove package_name
 
 ### Build and Release
 
-To build your project for release, use the following command:
+The easiest way to build and release the program is with the following `publish.yaml` workflow file that will be run when there is a new published release in the github repo. When this occurs, it will build the python package for Pypi and then publish it there. To have this work, you must first set up your Pypi token in the github repo. In github, go to settings -> Secrets and Variables -> Actions, and add a new repository secret called `PYPI_TOKEN`, which is the token provided to you for authentication by Pypi.
 
-```bash
-poetry build
-```
-
-This will create distribution packages in the `dist` directory. To publish your project to PyPI, use:
-
-```bash
-poetry publish
-```
-
-Make sure you have configured your PyPI credentials with poetry before publishing.
-
-#### Configuring PyPI Credentials
-
-To configure your PyPI credentials, create or update the `~/.pypirc` file with your PyPI repository and credentials. Remember to `echo .pypirc >> .gitignore`.
+Then, whenever you create a new release in github, the code will automatically be released on Pypi.
 
 ```
-[distutils]
-index-servers =
-  pypi
+name: Publish to PyPI
 
-[pypi]
-repository: https://upload.pypi.org/legacy/
-username: your-username
-password: your-password
+on:
+  release:
+    types: [published]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.12'
+      
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+
+      - name: Install dependencies
+        run: |
+          poetry install --with dev
+
+      - name: Build the package
+        run: |
+          poetry build
+
+      - name: Publish to PyPI
+        env:
+          PUBLISHING_TOKEN: ${{ secrets.PYPI_TOKEN }}
+        run: poetry publish --username __token__ --password $PUBLISHING_TOKEN
 ```
+
 
 [Back To Top](#)
 
