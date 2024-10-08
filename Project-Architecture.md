@@ -185,7 +185,7 @@ Sphinx is a tool used to generate professional looking documentation automatical
 
 ### Sphinx Set-up
 
-1. Install Sphinx with the ReadTheDocs (rtd) theme via the command `poetry add --group=dev sphinx sphinx-rtd-theme`.
+1. Install Sphinx with the ReadTheDocs (rtd) theme via the command `poetry add --group=docs sphinx sphinx-rtd-theme`.
 2. Set Sphinx up for the project via the command `sphinx-quickstart docs`. This sets up Sphinx in the `docs/` folder, and creates one if it doesn't exist.
 3. Navigate to `docs/conf.py` and add the following import statement:
 
