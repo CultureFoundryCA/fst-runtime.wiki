@@ -301,7 +301,7 @@ on:
       - published
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
 
@@ -419,30 +419,28 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+
       - name: Install Sphinx and other dependencies
         run: |
           poetry install --with docs
 
       - name: Build Sphinx documentation
         run: |
-          poetry run sphinx-build -b html docs/ _build/html
+          poetry run sphinx-build -b html docs _build/html
 
       - name: Deploy to GitHub Pages
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git fetch --no-tags --prune --depth=1 origin gh-pages || git checkout --orphan gh-pages
-          git reset
-          cp -r _build/html/* .
-          git add .
-          git commit -m "Update documentation for ${{ github.sha }}"
-          git push origin gh-pages --force
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: _build/html
+          destination_dir: .
+          commit_message: "Update documentation for ${{ github.sha }}"
+
 ```
 
 [Back To Top](#)
-
-
-
 
 
 ## Poetry and Python in Docker
