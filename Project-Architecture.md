@@ -2,20 +2,21 @@ Note: this project does not use the sections on Docker.
 
 [Poetry Setup](#poetry-setup)<br />
 [Using Poetry](#using-poetry)<br />
-[Poetry and Python in Docker](#poetry-and-python-in-docker)<br />
 [Automated Testing and Publishing](#automated-testing-and-publishing)<br />
-[Sphinx Documentation](#sphinx-documentation)
+[Sphinx Documentation](#sphinx-documentation)<br />
+[Poetry and Python in Docker](#poetry-and-python-in-docker)
 
 This project uses a variety of technologies to ensure smooth development and deployment processes. The core technology stack includes:
 
 - **Pytest**: A testing framework that allows you to write simple as well as scalable test cases for your code.
 - **Pylint**: A static code analysis tool that checks for errors in Python code, enforces good coding standards and practices.
-- **GitHub Actions**: A CI/CD platform that allows you to automate tasks within your software development lifecycle.
-- **GitHub Workflows**: Configuration files for GitHub Actions that define automated processes.
+- **Pyright**: A static type checker for Python that can find possible bugs before they occur.
+- **GitHub Workflows**: Configuration files that define automated processes, such as tests and publishing.
 - **Poetry**: A dependency management tool for Python that helps you maintain a consistent and reproducible environment.
 - **Docker**: A platform to develop, ship, and run applications inside containers.
 
 The workflow involves creating a virtual environment, managing dependencies with Poetry, containerizing the application with Docker, and running automated tests when pull requests to `main` are opened.
+
 
 ## Poetry Setup
 
@@ -120,6 +121,7 @@ Notice the `poetry.lock` and `pyproject.toml` files. These should both be commit
 
 [Back To Top](#)
 
+
 ## Using Poetry
 
 ### Running Programs with Poetry
@@ -133,7 +135,7 @@ python simple_api/main.py
 
 ### Running Tests and Linters
 
-Remember that in order to run tests, you need to use the `poetry install --with=dev` command.
+Remember that in order to run tests, you need to use the `poetry install --with=dev` command. In all, you will want to run `poetry add --group=dev pytest pylint pyright` to add these to your project.
 
 `pytest` is the testing framework discussed here. To run the tests, simply type in `pytest`. Similarily, `pyright` is used to check the correctness of the code, and is likewise ran by simply typing in `pyright`.
 
@@ -174,104 +176,6 @@ poetry remove package_name
 
 [Back To Top](#)
 
-## Poetry and Python in Docker
-
-When running Python applications in Docker, it's not always necessary to use a virtual environment because the container itself provides isolation. However, you might need to install some packages forcefully since the system environment is designed to not have Python packages installed globally.
-
-### Virtualenv or No Virtualenv
-
-There is a debate about whether to install a virtual environment in a Docker container. The summary is that it can make your image larger, and the primary reason for a virtual environment is to separate program requirements from system requirements for security and compatibility. In this case, the system and the program are more tightly coupled since this is running in a stripped-down isolated Linux environment. Thus, even though most documentation advises deploying your code in a virtual environment to isolate it within your server environment, this isn't as necessary when running everything from a pre-built container. Since the container will be running, the server environment won't interfere with our Python installation.
-
-### Cloning Repos Into Docker
-
-You never want to clone repos as a step in your `Dockerfile`; you want to get all the files you want locally first and then move them into the container with a `COPY` command. The reason for this is two-fold. First is security. To quote a comment from stackoverflow:
-
-> Watch out! Docker images have a versioned file system and they remember command history. A lot of the answers will bake git credentials into your docker image. At best you are letting anyone who has the image get access to the repo until you delete the key from Github/Gitlab/etc., and at worst you are giving anyone who has the image total access to your Github/etc. account! There is almost no secure way to clone a git repo into a Dockerfile.
-
-Secondly, as was hinted in the comment, if you put your private access token in the `Dockerfile` in order to clone private repos, then you are baking your credentials directly into the image. So, the alternative is to get all the files you need first and then copy them into the image. Here is a sample bash script that can be used to download and unpack repos based on their latest release:
-
-```
-#!/bin/bash
-
-# Catch not enough parameters.
-if [[ $# -ne 3 ]]; then
-    echo "Usage: `./get_releases.bash working_directory github_access_token github_owner/github_repo`"
-    echo "- working_directory: where all these files will be downloaded and manipulated; it's best if it's an empty directory dedicated for this purpose"
-    echo "- github_access_token: a long token you can get from github that you use instead of a username and password for API access"
-    echo "- github_owner/github_repo: of the form MyOrg/MyProj"
-else
-    working_directory=$1
-    authorization="Authorization: Bearer $2" # This forms part of the HTTP header.
-    target_repo=$3
-    github_api_version='X-Github-Api-Version: 2022-11-28' # HTTP header.
-
-    target_dirname='/home/user/project/clone_for_docker
-    
-    pushd "$working_directory"
-
-    # Remove previous downloads.
-    rm -r "$target_dirname"
-
-    # Get the tarball URL for the latest release of the repo.
-    api_tarball_url=$(curl -L \
-        -H "Accept: application/vnd.github+json" \
-        -H "$authorization" \
-        -H "$github_api_version" \
-        https://api.github.com/repos/$target_repo/releases/latest \
-        | jq -r '.tarball_url')
-
-    # Download and unpack that tarball.
-    curl -L \
-        -H "Accept: application/json" \
-        -H "$authorization" \
-        -H "$github_api_version" \
-        $api_tarball_url \
-        | tar xz
-        
-    popd
-fi
-```
-
-### Sample Dockerfile
-
-**IMPORTANT**: Do not use `git clone` in Docker; first clone things locally, then copy them into the image. This is for security reasons, so your credentials don't get baked into the image accidentally.
-
-```dockerfile
-# Example Dockerfile for a simple api application deployed with gunicorn.
-FROM python:3.10-alpine as base
-EXPOSE 8080 # This line is documentation only and indicates that traffic to the container should be directed through port 8080.
-WORKDIR /app
-
-# Use the APK_FLAGS in case you need to install anything with apk, the Alpine Package Manager.
-ARG APK_FLAGS="--no-cache --no-interactive"
-ARG PIP_FLAGS="--no-cache-dir --no-input --break-system-packages"
-ARG POETRY_FLAGS="--no-cache --no-interaction"
-
-# Start a new multi-stage build.
-FROM base as builder
-
-# Just an example `apk` call to install `gcc` in the hypothetical case we needed this.
-# apk add ${APK_FLAGS} gcc
-
-# Copy your program files into the image.
-COPY ./simple_api ./app
-
-RUN pip install ${PIP_FLAGS} --upgrade pip setuptools \
-    && pip install ${PIP_FLAGS} poetry \
-    && POETRY_VIRTUALENVS_CREATE=false poetry build ${POETRY_FLAGS}
-
-FROM base as final
-
-# Copy from the builder stage.
-COPY --from=builder /app/dist/*.whl .
-
-RUN pip install ${PIP_FLAGS} gunicorn *.whl
-
-# Command to run the application.
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "simple_api.main:app"]
-```
-
-[Back To Top](#)
 
 ## Automated Testing and Publishing
 
@@ -402,6 +306,7 @@ jobs:
 
 [Back To Top](#)
 
+
 ## Sphinx Documentation
 
 Sphinx is a tool used to generate professional looking documentation automatically from the content of docstrings. See [this style guide](https://numpydoc.readthedocs.io/en/latest/format.html) on using the Numpy docstring format. This allows you to document the project in the code itself.
@@ -499,3 +404,102 @@ You should also commit the rest of the Sphinx files to main (i.e. `.rst` files, 
 
 [Back To Top](#)
 
+
+## Poetry and Python in Docker
+
+When running Python applications in Docker, it's not always necessary to use a virtual environment because the container itself provides isolation. However, you might need to install some packages forcefully since the system environment is designed to not have Python packages installed globally.
+
+### Virtualenv or No Virtualenv
+
+There is a debate about whether to install a virtual environment in a Docker container. The summary is that it can make your image larger, and the primary reason for a virtual environment is to separate program requirements from system requirements for security and compatibility. In this case, the system and the program are more tightly coupled since this is running in a stripped-down isolated Linux environment. Thus, even though most documentation advises deploying your code in a virtual environment to isolate it within your server environment, this isn't as necessary when running everything from a pre-built container. Since the container will be running, the server environment won't interfere with our Python installation.
+
+### Cloning Repos Into Docker
+
+You never want to clone repos as a step in your `Dockerfile`; you want to get all the files you want locally first and then move them into the container with a `COPY` command. The reason for this is two-fold. First is security. To quote a comment from stackoverflow:
+
+> Watch out! Docker images have a versioned file system and they remember command history. A lot of the answers will bake git credentials into your docker image. At best you are letting anyone who has the image get access to the repo until you delete the key from Github/Gitlab/etc., and at worst you are giving anyone who has the image total access to your Github/etc. account! There is almost no secure way to clone a git repo into a Dockerfile.
+
+Secondly, as was hinted in the comment, if you put your private access token in the `Dockerfile` in order to clone private repos, then you are baking your credentials directly into the image. So, the alternative is to get all the files you need first and then copy them into the image. Here is a sample bash script that can be used to download and unpack repos based on their latest release:
+
+```
+#!/bin/bash
+
+# Catch not enough parameters.
+if [[ $# -ne 3 ]]; then
+    echo "Usage: `./get_releases.bash working_directory github_access_token github_owner/github_repo`"
+    echo "- working_directory: where all these files will be downloaded and manipulated; it's best if it's an empty directory dedicated for this purpose"
+    echo "- github_access_token: a long token you can get from github that you use instead of a username and password for API access"
+    echo "- github_owner/github_repo: of the form MyOrg/MyProj"
+else
+    working_directory=$1
+    authorization="Authorization: Bearer $2" # This forms part of the HTTP header.
+    target_repo=$3
+    github_api_version='X-Github-Api-Version: 2022-11-28' # HTTP header.
+
+    target_dirname='/home/user/project/clone_for_docker
+    
+    pushd "$working_directory"
+
+    # Remove previous downloads.
+    rm -r "$target_dirname"
+
+    # Get the tarball URL for the latest release of the repo.
+    api_tarball_url=$(curl -L \
+        -H "Accept: application/vnd.github+json" \
+        -H "$authorization" \
+        -H "$github_api_version" \
+        https://api.github.com/repos/$target_repo/releases/latest \
+        | jq -r '.tarball_url')
+
+    # Download and unpack that tarball.
+    curl -L \
+        -H "Accept: application/json" \
+        -H "$authorization" \
+        -H "$github_api_version" \
+        $api_tarball_url \
+        | tar xz
+        
+    popd
+fi
+```
+
+### Sample Dockerfile
+
+**IMPORTANT**: Do not use `git clone` in Docker; first clone things locally, then copy them into the image. This is for security reasons, so your credentials don't get baked into the image accidentally.
+
+```dockerfile
+# Example Dockerfile for a simple api application deployed with gunicorn.
+FROM python:3.10-alpine as base
+EXPOSE 8080 # This line is documentation only and indicates that traffic to the container should be directed through port 8080.
+WORKDIR /app
+
+# Use the APK_FLAGS in case you need to install anything with apk, the Alpine Package Manager.
+ARG APK_FLAGS="--no-cache --no-interactive"
+ARG PIP_FLAGS="--no-cache-dir --no-input --break-system-packages"
+ARG POETRY_FLAGS="--no-cache --no-interaction"
+
+# Start a new multi-stage build.
+FROM base as builder
+
+# Just an example `apk` call to install `gcc` in the hypothetical case we needed this.
+# apk add ${APK_FLAGS} gcc
+
+# Copy your program files into the image.
+COPY ./simple_api ./app
+
+RUN pip install ${PIP_FLAGS} --upgrade pip setuptools \
+    && pip install ${PIP_FLAGS} poetry \
+    && POETRY_VIRTUALENVS_CREATE=false poetry build ${POETRY_FLAGS}
+
+FROM base as final
+
+# Copy from the builder stage.
+COPY --from=builder /app/dist/*.whl .
+
+RUN pip install ${PIP_FLAGS} gunicorn *.whl
+
+# Command to run the application.
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "simple_api.main:app"]
+```
+
+[Back To Top](#)
