@@ -2,8 +2,8 @@ Note: this project does not use the sections on Docker.
 
 [Poetry Setup](#poetry-setup)<br />
 [Using Poetry](#using-poetry)<br />
-[Automated Testing and Publishing](#automated-testing-and-publishing)<br />
 [Sphinx Documentation](#sphinx-documentation)<br />
+[Automating Everything with GitHub Workflows](#automating-everything-with-github-workflows)<br />
 [Poetry and Python in Docker](#poetry-and-python-in-docker)
 
 This project uses a variety of technologies to ensure smooth development and deployment processes. The core technology stack includes:
@@ -139,6 +139,8 @@ Remember that in order to run tests, you need to use the `poetry install --with=
 
 `pytest` is the testing framework discussed here. To run the tests, simply type in `pytest`. Similarily, `pyright` is used to check the correctness of the code, and is likewise ran by simply typing in `pyright`.
 
+These tests are setup to be ran on pull requests and an release in the `ci-cd.yaml` workflow file as detailed in the [automating everything](#automating-everything-with-github-workflows) section.
+
 To run `pylint` to lint the code, first create a `.pylintrc` file. Here is a sample file:
 
 ```
@@ -177,139 +179,9 @@ poetry remove package_name
 [Back To Top](#)
 
 
-## Automated Testing and Publishing
-
-Automated testing and publishing is done via github workflows.
-
-The following file, which I name `ci-cd.yaml` (and should live in `$REPO_HOME/.github/workflows`), does a few things worth discussing. First, it runs three separate testing frameworks in parallel: `pytest` (for unit testing), `pylint` (for ensuring code quality standards), and `pyright` (for ensuring no sneaky bugs get introduced). These tests are set to run whenever a pull request is made or whenever a new release is published.
-
-There is a commented out section below these tests for running the `publish` job. If you plan on publishing the package to pypi, then uncomment out that section of the workflow file. By uncommenting that code, you make it so that when the project is released, it will first run the three tests as mentioned above, and only if all those tests pass will it then execute the publishing code to build and publish the repo (via poetry) to pypi. To have this work, you must first set up your pypi token in the github repo. In github, go to settings -> Secrets and Variables -> Actions, and add a new repository secret called `PYPI_TOKEN`, which is the token provided to you for authentication by pypi.
-
-### `ci-cd.yaml`
-
-```yaml
-name: Run Tests and Publish on Release
-
-on:
-  pull_request:
-    branches:
-      - main
-  release:
-    types:
-      - published
-
-permissions:
-  contents: read
-
-jobs:
-
-  # Pytest job
-  pytest:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v2
-
-      - name: Set up Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.12'
-
-      - name: Install Poetry
-        uses: snok/install-poetry@v1
-
-      - name: Install dependencies
-        run: |
-          poetry install --with dev
-
-      - name: Run pytest
-        run: |
-          poetry run pytest
-
-  # Pylint job
-  pylint:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v2
-
-      - name: Set up Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.12'
-
-      - name: Install Poetry
-        uses: snok/install-poetry@v1
-
-      - name: Install dependencies
-        run: |
-          poetry install --with dev
-
-      - name: Run pylint
-        run: |
-          poetry run pylint $(git ls-files '*.py')
-
-  # Pyright job
-  pyright:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v2
-
-      - name: Set up Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.12'
-
-      - name: Install Poetry
-        uses: snok/install-poetry@v1
-
-      - name: Install dependencies
-        run: |
-          poetry install --with dev
-
-      - name: Run pyright
-        run: |
-          poetry run pyright
-
-  # Publish job (only runs on release)
-  # publish:
-  #   if: ${{ github.event_name == 'release' && github.event.action == 'published' }}
-  #   needs: [pytest, pylint, pyright]
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - name: Checkout code
-  #       uses: actions/checkout@v2
-
-  #     - name: Set up Python
-  #       uses: actions/setup-python@v4
-  #       with:
-  #         python-version: '3.12'
-
-  #     - name: Install Poetry
-  #       uses: snok/install-poetry@v1
-
-  #     - name: Install dependencies
-  #       run: |
-  #         poetry install --with dev
-
-  #     - name: Build the package
-  #       run: |
-  #         poetry build
-
-  #     - name: Publish to PyPI
-  #       env:
-  #         PUBLISHING_TOKEN: ${{ secrets.PYPI_TOKEN }}
-  #       run: |
-  #         poetry publish --username __token__ --password $PUBLISHING_TOKEN
-```
-
-[Back To Top](#)
-
-
 ## Sphinx Documentation
 
-Sphinx is a tool used to generate professional looking documentation automatically from the content of docstrings. See [this style guide](https://numpydoc.readthedocs.io/en/latest/format.html) on using the Numpy docstring format. This allows you to document the project in the code itself.
+Sphinx is a tool used to generate professional looking documentation automatically from the content of docstrings. See [this style guide](https://numpydoc.readthedocs.io/en/latest/format.html) on using the Numpy docstring format. This allows you to document the project in the code itself. The process detailed below can largely be automated via github workflows; see the section on [automating everything](#automating-everything-with-github-workflows).
 
 ### Sphinx Set-up
 
@@ -403,6 +275,174 @@ git push
 You should also commit the rest of the Sphinx files to main (i.e. `.rst` files, `conf.py`, etc.).
 
 [Back To Top](#)
+
+
+## Automating Everything with GitHub Workflows
+
+Automated testing and publishing is done via github workflows.
+
+The following file, which I name `ci-cd.yaml` (and should live in `$REPO_HOME/.github/workflows`), does a few things worth discussing. First, it runs three separate testing frameworks in parallel: `pytest` (for unit testing), `pylint` (for ensuring code quality standards), and `pyright` (for ensuring no sneaky bugs get introduced). These tests are set to run whenever a pull request is made or whenever a new release is published.
+
+There section below these tests for running the `publish` job. If you don't plan on publishing the package to pypi, then comment out that section of the workflow file.This action makes it so that when the project is released, it will first run the three tests as mentioned above, and only if all those tests pass will it then execute the publishing code to build and publish the repo (via poetry) to pypi. To have this work, you must first set up your pypi token in the github repo. In github, go to settings -> Secrets and Variables -> Actions, and add a new repository secret called `PYPI_TOKEN`, which is the token provided to you for authentication by pypi.
+
+Furthermore, when releasing and the tests pass, this script will automatically run the sphinx process to build the documentation and publish it to the `gh-pages` branch. Again, if you don't want this, then comment it out.
+
+### `ci-cd.yaml`
+
+```yaml
+name: Run Tests and Publish on Release
+
+on:
+  pull_request:
+    branches:
+      - main
+  release:
+    types:
+      - published
+
+permissions:
+  contents: read
+
+jobs:
+
+  # Pytest job
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.12'
+
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+
+      - name: Install dependencies
+        run: |
+          poetry install --with dev
+
+      - name: Run pytest
+        run: |
+          poetry run pytest
+
+  # Pylint job
+  pylint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.12'
+
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+
+      - name: Install dependencies
+        run: |
+          poetry install --with dev
+
+      - name: Run pylint
+        run: |
+          poetry run pylint $(git ls-files '*.py')
+
+  # Pyright job
+  pyright:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.12'
+
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+
+      - name: Install dependencies
+        run: |
+          poetry install --with dev
+
+      - name: Run pyright
+        run: |
+          poetry run pyright
+
+  # Publish job (only runs on release)
+  publish:
+    if: ${{ github.event_name == 'release' && github.event.action == 'published' }}
+    needs: [pytest, pylint, pyright]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v2
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.12'
+
+      - name: Install Poetry
+        uses: snok/install-poetry@v1
+
+      - name: Install dependencies
+        run: |
+          poetry install --with dev
+
+      - name: Build the package
+        run: |
+          poetry build
+
+      - name: Publish to PyPI
+        env:
+          PUBLISHING_TOKEN: ${{ secrets.PYPI_TOKEN }}
+        run: |
+          poetry publish --username __token__ --password $PUBLISHING_TOKEN
+
+  # Generate and push documentation
+  generate-docs:
+    if: ${{ github.event_name == 'release' && github.event.action == 'published' }}
+    needs: [pytest, pylint, pyright]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.12'
+
+      - name: Install Sphinx and other dependencies
+        run: |
+          poetry install --with docs
+
+      - name: Build Sphinx documentation
+        run: |
+          poetry run sphinx-build -b html docs/ _build/html
+
+      - name: Deploy to GitHub Pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags --prune --depth=1 origin gh-pages || git checkout --orphan gh-pages
+          git reset
+          cp -r _build/html/* .
+          git add .
+          git commit -m "Update documentation for ${{ github.sha }}"
+          git push origin gh-pages --force
+```
+
+[Back To Top](#)
+
+
+
 
 
 ## Poetry and Python in Docker
